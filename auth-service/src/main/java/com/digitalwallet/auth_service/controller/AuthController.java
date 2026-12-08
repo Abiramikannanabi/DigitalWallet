@@ -1,10 +1,6 @@
 package com.digitalwallet.auth_service.controller;
 
-import com.digitalwallet.auth_service.dto.AuthResponse;
-import com.digitalwallet.auth_service.dto.LoginRequest;
-import com.digitalwallet.auth_service.dto.RegisterRequest;
-import com.digitalwallet.auth_service.dto.RegisterResponse;
-import com.digitalwallet.auth_service.dto.UserLookupResponse;
+import com.digitalwallet.auth_service.dto.*;
 import com.digitalwallet.auth_service.repository.UserRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -95,5 +91,15 @@ public class AuthController {
                 ))
                 .map(ResponseEntity::ok)
                 .defaultIfEmpty(ResponseEntity.notFound().build());
+    }
+    @GetMapping("/validate")
+    public Mono<ResponseEntity<AuthenticatedUserResponse>> validate(
+            @AuthenticationPrincipal String userId) {
+
+        return Mono.just(
+                ResponseEntity.ok(
+                        new AuthenticatedUserResponse(userId)
+                )
+        );
     }
 }
