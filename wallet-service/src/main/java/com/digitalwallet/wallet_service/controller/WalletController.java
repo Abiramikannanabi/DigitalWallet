@@ -18,6 +18,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -31,7 +33,16 @@ public class WalletController {
 
     @PostMapping
     public Mono<ResponseEntity<Wallet>> createWallet(
-            @RequestHeader("X-User-Id") String userId) {
+            ServerWebExchange exchange) {
+
+        String userId = exchange.getAttribute("authenticatedUserId");
+
+        if (userId == null || userId.isBlank()) {
+            return Mono.error(new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Authenticated user not found"
+            ));
+        }
 
         return walletService.createWallet(userId)
                 .map(wallet -> ResponseEntity
@@ -41,9 +52,18 @@ public class WalletController {
 
     @PostMapping("/add-money")
     public Mono<ResponseEntity<Wallet>> addMoney(
-            @RequestHeader("X-User-Id") String userId,
+            ServerWebExchange exchange,
             @RequestHeader("Idempotency-Key") String idempotencyKey,
             @Valid @RequestBody AddMoneyRequest request) {
+
+        String userId = exchange.getAttribute("authenticatedUserId");
+
+        if (userId == null || userId.isBlank()) {
+            return Mono.error(new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Authenticated user not found"
+            ));
+        }
 
         return walletService.addMoney(
                 userId,
@@ -54,7 +74,16 @@ public class WalletController {
 
     @GetMapping("/me")
     public Mono<ResponseEntity<Wallet>> getMyWallet(
-            @RequestHeader("X-User-Id") String userId) {
+            ServerWebExchange exchange) {
+
+        String userId = exchange.getAttribute("authenticatedUserId");
+
+        if (userId == null || userId.isBlank()) {
+            return Mono.error(new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Authenticated user not found"
+            ));
+        }
 
         return walletService.getWallet(userId)
                 .map(ResponseEntity::ok);
@@ -62,15 +91,17 @@ public class WalletController {
 
     @PostMapping("/transfer")
     public Mono<ResponseEntity<TransferResponse>> sendMoney(
-            @RequestHeader("X-User-Id") String senderUserId,
+            ServerWebExchange exchange,
             @RequestHeader("Authorization") String authorization,
             @RequestHeader("Idempotency-Key") String idempotencyKey,
             @Valid @RequestBody TransferRequest request) {
 
-        if (authorization == null ||
-                !authorization.startsWith("Bearer ")) {
-            return Mono.error(new IllegalArgumentException(
-                    "Bearer token is required"));
+        String senderUserId = exchange.getAttribute("authenticatedUserId");
+
+        if (senderUserId == null || senderUserId.isBlank()) {
+            return Mono.error((new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Authenticated user not found")));
         }
 
         String accessToken = authorization.substring(7);
@@ -102,20 +133,39 @@ public class WalletController {
                 .map(ResponseEntity::ok);
     }
 
+
     @GetMapping("/transactions")
     public Flux<Transaction> getTransactionHistory(
-            @RequestHeader("X-User-Id") String userId,
+            ServerWebExchange exchange,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
+
+        String userId = exchange.getAttribute("authenticatedUserId");
+
+        if (userId == null || userId.isBlank()) {
+            return Flux.error(new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Authenticated user not found"
+            ));
+        }
 
         return walletService.getTransactionHistory(userId, page, size);
     }
 
     @GetMapping("/transactions/monthly-summary")
     public Mono<MonthlySummaryResponse> getMonthlySummary(
-            @RequestHeader("X-User-Id") String userId,
+            ServerWebExchange exchange,
             @RequestParam int year,
             @RequestParam int month) {
+
+        String userId = exchange.getAttribute("authenticatedUserId");
+
+        if (userId == null || userId.isBlank()) {
+            return Mono.error(new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Authenticated user not found"
+            ));
+        }
 
         return walletService.getMonthlySummary(userId, year, month);
     }

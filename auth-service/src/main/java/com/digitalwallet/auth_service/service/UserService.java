@@ -79,10 +79,13 @@ public class UserService {
     }
     public Mono<Void> logout(String token) {
 
-        Instant expiration = jwtService.extractExpiration(token);
-
-        return tokenRevocationService
-                .revokeToken(token, expiration)
+        return Mono.fromCallable(() ->
+                        jwtService.extractExpiration(token)
+                )
+                .flatMap(expiration ->
+                        tokenRevocationService
+                                .revokeToken(token, expiration)
+                )
                 .then();
     }
 }

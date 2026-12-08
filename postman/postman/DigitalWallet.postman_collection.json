@@ -2,99 +2,720 @@
   "info": {
     "_postman_id": "7e0c55e0-6e90-4f77-9d14-9d8ecf8fdb2b",
     "name": "Digital Wallet - End-to-End Flow",
-    "description": "Demonstrates the Digital Wallet assignment flow using the current Auth, Wallet, and Notification service APIs. Run requests in order. Amounts are expressed in paise (₹1,000 = 100000 paise; ₹300 = 30000 paise). Notifications are asynchronous via Pub/Sub; verify them in Notification Service logs or the configured subscriber rather than expecting an HTTP response from this collection.",
+    "description": "Digital Wallet end-to-end demo. Run requests in order. Protected Wallet Service requests use Bearer JWTs saved by the login scripts. The backend derives the authenticated user identity from the JWT. Amounts are in paise (₹1,000 = 100000 paise; ₹300 = 30000 paise). Notifications are asynchronous through Pub/Sub; verify delivery in Notification Service logs or the configured subscriber. This collection does not include a notification HTTP request.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    {"key":"authBaseUrl","value":"http://localhost:8081"},
-    {"key":"walletBaseUrl","value":"http://localhost:8080"},
-    {"key":"userAName","value":"Wallet User A"},
-    {"key":"userAEmail","value":"wallet.user.a@example.com"},
-    {"key":"userAPassword","value":"WalletPass123"},
-    {"key":"userBName","value":"Wallet User B"},
-    {"key":"userBEmail","value":"wallet.user.b@example.com"},
-    {"key":"userBPassword","value":"WalletPass123"},
-    {"key":"userAId","value":""},
-    {"key":"userBId","value":""},
-    {"key":"tokenA","value":""},
-    {"key":"tokenB","value":""},
-    {"key":"addMoneyKey","value":""},
-    {"key":"transferKey","value":""},
-    {"key":"year","value":"2026"},
-    {"key":"month","value":"12"}
+    {
+      "key": "authBaseUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "walletBaseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "userAName",
+      "value": "Wallet User A"
+    },
+    {
+      "key": "userAEmail",
+      "value": "wallet.user.a@example.com"
+    },
+    {
+      "key": "userAPassword",
+      "value": "WalletPass123"
+    },
+    {
+      "key": "userBName",
+      "value": "Wallet User B"
+    },
+    {
+      "key": "userBEmail",
+      "value": "wallet.user.b@example.com"
+    },
+    {
+      "key": "userBPassword",
+      "value": "WalletPass123"
+    },
+    {
+      "key": "userAId",
+      "value": ""
+    },
+    {
+      "key": "userBId",
+      "value": ""
+    },
+    {
+      "key": "tokenA",
+      "value": ""
+    },
+    {
+      "key": "tokenB",
+      "value": ""
+    },
+    {
+      "key": "addMoneyKey",
+      "value": ""
+    },
+    {
+      "key": "transferKey",
+      "value": ""
+    },
+    {
+      "key": "year",
+      "value": "2026"
+    },
+    {
+      "key": "month",
+      "value": "12"
+    }
   ],
   "item": [
     {
-      "name":"1. User A - Sign up",
-      "request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"name\": \"{{userAName}}\",\n  \"email\": \"{{userAEmail}}\",\n  \"password\": \"{{userAPassword}}\"\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{authBaseUrl}}/api/auth/register","host":["{{authBaseUrl}}"],"path":["api","auth","register"]}},
-      "event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('User A registration returns 201', function () { pm.response.to.have.status(201); });","if (pm.response.code === 201) { pm.environment.set('userAId', pm.response.json().userId); }"]}}]
+      "name": "1. User A - Sign up",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{userAName}}\",\n  \"email\": \"{{userAEmail}}\",\n  \"password\": \"{{userAPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{authBaseUrl}}/api/auth/register",
+          "host": [
+            "{{authBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "register"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('User A registration returns 201', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "if (pm.response.code === 201) {",
+              "    const response = pm.response.json();",
+              "    pm.collectionVariables.set('userAId', response.userId);",
+              "}"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name":"2. User B - Sign up",
-      "request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"name\": \"{{userBName}}\",\n  \"email\": \"{{userBEmail}}\",\n  \"password\": \"{{userBPassword}}\"\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{authBaseUrl}}/api/auth/register","host":["{{authBaseUrl}}"],"path":["api","auth","register"]}},
-      "event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('User B registration returns 201', function () { pm.response.to.have.status(201); });","if (pm.response.code === 201) { pm.environment.set('userBId', pm.response.json().userId); }"]}}]
+      "name": "2. User B - Sign up",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{userBName}}\",\n  \"email\": \"{{userBEmail}}\",\n  \"password\": \"{{userBPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{authBaseUrl}}/api/auth/register",
+          "host": [
+            "{{authBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "register"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('User B registration returns 201', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "if (pm.response.code === 201) {",
+              "    const response = pm.response.json();",
+              "    pm.collectionVariables.set('userBId', response.userId);",
+              "}"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name":"3. User A - Login",
-      "request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"email\": \"{{userAEmail}}\",\n  \"password\": \"{{userAPassword}}\"\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{authBaseUrl}}/api/auth/login","host":["{{authBaseUrl}}"],"path":["api","auth","login"]}},
-      "event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('User A login returns 200', function () { pm.response.to.have.status(200); });","if (pm.response.code === 200) { pm.environment.set('tokenA', pm.response.json().accessToken); pm.environment.set('userAId', pm.response.json().userId); }"]}}]
+      "name": "3. User A - Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{userAEmail}}\",\n  \"password\": \"{{userAPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{authBaseUrl}}/api/auth/login",
+          "host": [
+            "{{authBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('User A login returns 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "if (pm.response.code === 200) {",
+              "    const response = pm.response.json();",
+              "    pm.collectionVariables.set('tokenA', response.accessToken);",
+              "    pm.collectionVariables.set('userAId', response.userId);",
+              "}"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name":"4. User B - Login",
-      "request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"email\": \"{{userBEmail}}\",\n  \"password\": \"{{userBPassword}}\"\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{authBaseUrl}}/api/auth/login","host":["{{authBaseUrl}}"],"path":["api","auth","login"]}},
-      "event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('User B login returns 200', function () { pm.response.to.have.status(200); });","if (pm.response.code === 200) { pm.environment.set('tokenB', pm.response.json().accessToken); pm.environment.set('userBId', pm.response.json().userId); }"]}}]
+      "name": "4. User B - Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{userBEmail}}\",\n  \"password\": \"{{userBPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{authBaseUrl}}/api/auth/login",
+          "host": [
+            "{{authBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('User B login returns 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "if (pm.response.code === 200) {",
+              "    const response = pm.response.json();",
+              "    pm.collectionVariables.set('tokenB', response.accessToken);",
+              "    pm.collectionVariables.set('userBId', response.userId);",
+              "}"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name":"5. User A - Create wallet",
-      "request":{"method":"POST","header":[{"key":"X-User-Id","value":"{{userAId}}"}],"url":{"raw":"{{walletBaseUrl}}/api/wallets","host":["{{walletBaseUrl}}"],"path":["api","wallets"]}},
-      "event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('User A wallet created', function () { pm.expect([200, 201, 409]).to.include(pm.response.code); });"]}}]
+      "name": "5. User A - Create wallet",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{walletBaseUrl}}/api/wallets",
+          "host": [
+            "{{walletBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "wallets"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('User A wallet created', function () { pm.expect([200, 201, 409]).to.include(pm.response.code); });"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name":"6. User B - Create wallet",
-      "request":{"method":"POST","header":[{"key":"X-User-Id","value":"{{userBId}}"}],"url":{"raw":"{{walletBaseUrl}}/api/wallets","host":["{{walletBaseUrl}}"],"path":["api","wallets"]}},
-      "event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('User B wallet created', function () { pm.expect([200, 201, 409]).to.include(pm.response.code); });"]}}]
+      "name": "6. User B - Create wallet",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenB}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{walletBaseUrl}}/api/wallets",
+          "host": [
+            "{{walletBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "wallets"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('User B wallet created', function () { pm.expect([200, 201, 409]).to.include(pm.response.code); });"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name":"7. User A - Add ₹1,000",
-      "event":[{"listen":"prerequest","script":{"type":"text/javascript","exec":["pm.environment.set('addMoneyKey', pm.variables.replaceIn('{{$guid}}')); "]}}],
-      "request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"X-User-Id","value":"{{userAId}}"},{"key":"Idempotency-Key","value":"{{addMoneyKey}}"}],"body":{"mode":"raw","raw":"{\n  \"amountInPaise\": 100000\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{walletBaseUrl}}/api/wallets/add-money","host":["{{walletBaseUrl}}"],"path":["api","wallets","add-money"]}},
-      "event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Add money returns 200', function () { pm.response.to.have.status(200); });"]}}]
+      "name": "7. User A - Add ₹1,000",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Add money returns 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('addMoneyKey', pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}",
+            "type": "text"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{addMoneyKey}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amountInPaise\": 100000\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{walletBaseUrl}}/api/wallets/add-money",
+          "host": [
+            "{{walletBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "wallets",
+            "add-money"
+          ]
+        }
+      }
     },
     {
-      "name":"8. User A - Send ₹300 to User B",
-      "event":[{"listen":"prerequest","script":{"type":"text/javascript","exec":["pm.environment.set('transferKey', pm.variables.replaceIn('{{$guid}}')); "]}}],
-      "request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"X-User-Id","value":"{{userAId}}"},{"key":"Authorization","value":"Bearer {{tokenA}}"},{"key":"Idempotency-Key","value":"{{transferKey}}"}],"body":{"mode":"raw","raw":"{\n  \"receiverEmail\": \"{{userBEmail}}\",\n  \"amountInPaise\": 30000\n}","options":{"raw":{"language":"json"}}},"url":{"raw":"{{walletBaseUrl}}/api/wallets/transfer","host":["{{walletBaseUrl}}"],"path":["api","wallets","transfer"]}},
-      "event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Transfer returns 200', function () { pm.response.to.have.status(200); });","if (pm.response.code === 200) { pm.test('Transfer response indicates success', function () { pm.expect(pm.response.json().status).to.eql('SUCCESS'); }); }"]}}]
+      "name": "8. User A - Send ₹300 to User B",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Transfer returns 200', function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) { pm.test('Transfer response indicates success', function () { pm.expect(pm.response.json().status).to.eql('SUCCESS'); }); }"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('transferKey', pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}",
+            "type": "text"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{transferKey}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"receiverEmail\": \"{{userBEmail}}\",\n  \"amountInPaise\": 30000\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{walletBaseUrl}}/api/wallets/transfer",
+          "host": [
+            "{{walletBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "wallets",
+            "transfer"
+          ]
+        }
+      }
     },
     {
-      "name":"9. User A - Transaction history",
-      "request":{"method":"GET","header":[{"key":"X-User-Id","value":"{{userAId}}"}],"url":{"raw":"{{walletBaseUrl}}/api/wallets/transactions?page=0&size=10","host":["{{walletBaseUrl}}"],"path":["api","wallets","transactions"],"query":[{"key":"page","value":"0"},{"key":"size","value":"10"}]}},
-      "event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('User A history returns 200', function () { pm.response.to.have.status(200); });"]}}]
+      "name": "9. User A - Transaction history",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{walletBaseUrl}}/api/wallets/transactions?page=0&size=10",
+          "host": [
+            "{{walletBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "wallets",
+            "transactions"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "0"
+            },
+            {
+              "key": "size",
+              "value": "10"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('User A history returns 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name":"10. User B - Transaction history",
-      "request":{"method":"GET","header":[{"key":"X-User-Id","value":"{{userBId}}"}],"url":{"raw":"{{walletBaseUrl}}/api/wallets/transactions?page=0&size=10","host":["{{walletBaseUrl}}"],"path":["api","wallets","transactions"],"query":[{"key":"page","value":"0"},{"key":"size","value":"10"}]}},
-      "event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('User B history returns 200', function () { pm.response.to.have.status(200); });"]}}]
+      "name": "10. User B - Transaction history",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenB}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{walletBaseUrl}}/api/wallets/transactions?page=0&size=10",
+          "host": [
+            "{{walletBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "wallets",
+            "transactions"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "0"
+            },
+            {
+              "key": "size",
+              "value": "10"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('User B history returns 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name":"11. User A - Monthly spending summary",
-      "request":{"method":"GET","header":[{"key":"X-User-Id","value":"{{userAId}}"}],"url":{"raw":"{{walletBaseUrl}}/api/wallets/transactions/monthly-summary?year={{year}}&month={{month}}","host":["{{walletBaseUrl}}"],"path":["api","wallets","transactions","monthly-summary"],"query":[{"key":"year","value":"{{year}}"},{"key":"month","value":"{{month}}"}]}},
-      "event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('User A monthly summary returns 200', function () { pm.response.to.have.status(200); });"]}}]
+      "name": "11. User A - Monthly spending summary",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{walletBaseUrl}}/api/wallets/transactions/monthly-summary?year={{year}}&month={{month}}",
+          "host": [
+            "{{walletBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "wallets",
+            "transactions",
+            "monthly-summary"
+          ],
+          "query": [
+            {
+              "key": "year",
+              "value": "{{year}}"
+            },
+            {
+              "key": "month",
+              "value": "{{month}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('User A monthly summary returns 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name":"12. User B - Monthly spending summary",
-      "request":{"method":"GET","header":[{"key":"X-User-Id","value":"{{userBId}}"}],"url":{"raw":"{{walletBaseUrl}}/api/wallets/transactions/monthly-summary?year={{year}}&month={{month}}","host":["{{walletBaseUrl}}"],"path":["api","wallets","transactions","monthly-summary"],"query":[{"key":"year","value":"{{year}}"},{"key":"month","value":"{{month}}"}]}},
-      "event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('User B monthly summary returns 200', function () { pm.response.to.have.status(200); });"]}}]
+      "name": "12. User B - Monthly spending summary",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenB}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{walletBaseUrl}}/api/wallets/transactions/monthly-summary?year={{year}}&month={{month}}",
+          "host": [
+            "{{walletBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "wallets",
+            "transactions",
+            "monthly-summary"
+          ],
+          "query": [
+            {
+              "key": "year",
+              "value": "{{year}}"
+            },
+            {
+              "key": "month",
+              "value": "{{month}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('User B monthly summary returns 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name":"13. User A - Logout",
-      "request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{tokenA}}"}],"url":{"raw":"{{authBaseUrl}}/api/auth/logout","host":["{{authBaseUrl}}"],"path":["api","auth","logout"]}},
-      "event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('User A logout returns 200', function () { pm.response.to.have.status(200); });"]}}]
+      "name": "13. User A - Logout",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{authBaseUrl}}/api/auth/logout",
+          "host": [
+            "{{authBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "logout"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('User A logout returns 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name":"14. User A - Verify token is rejected after logout",
-      "request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{tokenA}}"}],"url":{"raw":"{{authBaseUrl}}/api/auth/me","host":["{{authBaseUrl}}"],"path":["api","auth","me"]}},
-      "event":[{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Logged-out token is rejected', function () { pm.expect(pm.response.code).to.be.oneOf([401, 403]); });"]}}]
+      "name": "14. User A - Verify token is rejected after logout",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenA}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{authBaseUrl}}/api/auth/me",
+          "host": [
+            "{{authBaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "me"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Logged-out token is rejected', function () { pm.expect(pm.response.code).to.be.oneOf([401, 403]); });"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

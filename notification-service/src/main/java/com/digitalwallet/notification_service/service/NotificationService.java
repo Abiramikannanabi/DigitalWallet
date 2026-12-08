@@ -1,26 +1,107 @@
 package com.digitalwallet.notification_service.service;
 
 import com.digitalwallet.notification_service.dto.TransferNotificationEvent;
+import com.digitalwallet.notification_service.model.Notification;
 import com.digitalwallet.notification_service.model.ProcessedEvent;
+import com.digitalwallet.notification_service.repository.NotificationRepository;
 import com.digitalwallet.notification_service.repository.ProcessedEventRepository;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.reactive.TransactionalOperator;
+
+import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class NotificationService {
 
     private final ProcessedEventRepository processedEventRepository;
+    private final NotificationRepository notificationRepository;
+    private final TransactionalOperator transactionalOperator;
 
     public Mono<Void> processTransferNotification(
             TransferNotificationEvent event) {
 
         log.info("Processing transfer: {}", event.getTransferId());
+
+        return processedEventRepository
+                .findByTransferId(event.getTransferId())
+                .hasElement()
+                .flatMap(alreadyProcessed -> {
+
+                    if (alreadyProcessed) {
+                        log.info(
+                                "Transfer already processed: {}",
+                                event.getTransferId()
+                        );
+                        return Mono.empty();
+                    }
+
+                    return createNotifications(event)
+                            .then(markEventAsProcessed(event));
+                })
+                .as(transactionalOperator::transactional)
+                .doOnSuccess(ignored ->
+                        log.info("Processing completed: {}", event.getTransferId())
+                )
+                .doOnError(error ->
+                        log.error("Processing failed: {}", event.getTransferId(), error)
+                );
+    }
+
+    private Mono<Void> createNotifications(TransferNotificationEvent event) {
+
+        double amount = event.getAmountInPaise() / 100.0;
+
+        String transferMessage = String.format(
+                "Money Transfer\nFrom: %s\nTo: %s\nAmount: ₹%.2f\nTransfer ID: %s",
+                event.getSenderName(),
+                event.getReceiverName(),
+                amount,
+                event.getTransferId()
+        );
+
+        Notification senderNotification = new Notification(
+                null,
+                event.getTransferId(),
+                event.getSenderUserId(),
+                transferMessage,
+                false,
+                Instant.now()
+        );
+
+        Notification receiverNotification = new Notification(
+                null,
+                event.getTransferId(),
+                event.getReceiverUserId(),
+                transferMessage,
+                false,
+                Instant.now()
+        );
+        log.info("");
+        log.info("========== MONEY TRANSFER ==========");
+        log.info("From       : {}", event.getSenderName());
+        log.info("To         : {}", event.getReceiverName());
+        log.info("Amount     : ₹{}", String.format("%.2f", amount));
+        log.info("Transfer ID: {}", event.getTransferId());
+        log.info("=====================================");
+
+        return notificationRepository.save(senderNotification)
+                .then(notificationRepository.save(receiverNotification))
+                .then();
+    }
+    private Mono<Void> markEventAsProcessed(
+            TransferNotificationEvent event) {
 
         ProcessedEvent processedEvent = new ProcessedEvent(
                 null,
@@ -29,50 +110,42 @@ public class NotificationService {
         );
 
         return processedEventRepository.save(processedEvent)
-                .doOnNext(saved ->
-                        log.info("Notification event saved successfully")
-                    )
-                .flatMap(saved ->
-                        Mono.<Void>fromRunnable(() -> {
-                            log.info("Sending notifications for transfer: {}", event.getTransferId());
-                            sendNotifications(event);
-                        })
+                .doOnSuccess(saved ->
+                        log.info(
+                                "Transfer marked as processed: {}",
+                                event.getTransferId()
+                        )
                 )
-                .doOnSuccess(ignored ->
-                        log.info("Notification processing completed: {}", event.getTransferId())
-                )
-                .doOnError(error ->
-                        System.err.println("PROCESSING ERROR: " + error.getMessage())
-                )
-                .onErrorResume(DuplicateKeyException.class, ex -> {
-                    System.out.println(
-                            "Duplicate event ignored: " + event.getTransferId()
-                    );
-                    return Mono.empty();
-                });
+                .then();
+    }
+    public Flux<Notification> getUserNotifications(String userId) {
+
+        return notificationRepository
+                .findByUserIdOrderByCreatedAtDesc(userId);
     }
 
-    private void sendNotifications(TransferNotificationEvent event) {
+    // Get unread notifications for the authenticated user
+    public Flux<Notification> getUnreadNotifications(String userId) {
+        return notificationRepository
+                .findByUserIdAndReadFalseOrderByCreatedAtDesc(userId);
+    }
 
-        double amount = event.getAmountInPaise() / 100.0;
+    // Mark a notification as read
+    public Mono<Notification> markAsRead(String notificationId, String userId) {
 
-        System.out.println("========== TRANSFER NOTIFICATION ==========");
+        return notificationRepository
+                .findByIdAndUserId(notificationId, userId)
 
-        System.out.println(
-                event.getSenderName()
-                        + ": Payment of ₹" + amount
-                        + " sent successfully to "
-                        + event.getReceiverName()
-                        + ". Transfer ID: " + event.getTransferId()
-        );
+                .switchIfEmpty(Mono.error(
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Notification not found"
+                        )
+                ))
 
-        System.out.println(
-                event.getReceiverName()
-                        + ": You received ₹" + amount
-                        + " from "
-                        + event.getSenderName()
-                        + ". Transfer ID: " + event.getTransferId()
-        );
-
-        System.out.println("===========================================");
-    }}
+                .flatMap(notification -> {
+                    notification.setRead(true);
+                    return notificationRepository.save(notification);
+                });
+    }
+}
